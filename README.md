@@ -10,13 +10,13 @@ Red Dragon is an early-stage restaurant point-of-sale (POS) project. Its goal is
 
 ## Current status
 
-The repository contains a minimal Expo/React Native application, an Express health-check template, and an empty local PostgreSQL development template. Database integration, POS API routes, menu, orders, authentication, and payment features are planned.
+The repository contains a minimal Expo/React Native application, an Express health-check template, and Supabase-ready PostgreSQL schema migrations. Database-backed API routes, authentication, and payment features are planned.
 
 ## Technology
 
-Current: Expo SDK 54, React Native, React, TypeScript, and a minimal Express API template.
+Current: Expo SDK 54, React Native, React, TypeScript, Express, `postgres.js`, and Supabase CLI migrations.
 
-Planned: Supabase/PostgreSQL for persistent data. Docker Compose includes an empty local PostgreSQL development service; it is not a Supabase replacement.
+Planned: Supabase/PostgreSQL for persistent data. Docker Compose runs the frontend and API only; Supabase manages the database.
 
 ## Architecture
 
@@ -28,7 +28,7 @@ Today, the Expo application renders a starter React Native screen locally. The i
 Red_Dragon/
 ├── frontend/     # Expo / React Native application and its npm package
 ├── backend/      # Express API template (health endpoint only)
-├── database/     # Migration location and local PostgreSQL configuration template
+├── supabase/     # Supabase schema migrations and optional seed data
 ├── docs/         # Architecture, engineering, AI, and progress documentation
 ├── compose.yaml  # Local development stack
 ├── README.md     # Project entry point
@@ -36,7 +36,6 @@ Red_Dragon/
 ```
 
 ## Getting started
-
 
 See the [local development and startup guide](docs/local-development.md) for Docker, web preview, Expo Go phone testing through an Expo Tunnel, individual-service commands, verification URLs, and safe shutdown instructions.
 
@@ -47,6 +46,7 @@ See the [local development and startup guide](docs/local-development.md) for Doc
 - [AI development guidelines](docs/ai-development-guidelines.md)
 - [Progress tracker](docs/progress-tracker.md)
 - [Local development and startup guide](docs/local-development.md)
+- [Supabase database guide](supabase/README.md)
 
 ## License
 
