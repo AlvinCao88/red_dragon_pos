@@ -4,13 +4,13 @@
 
 The repository contains an Expo SDK 54 / React Native application in `frontend/` and a minimal Express API template in `backend/`. `frontend/index.ts` registers `App.tsx`, which renders the default starter screen and Expo status bar. The API exposes only `GET /health`; it has no POS routes or database integration. Both packages use TypeScript in strict mode.
 
-There is no database connection, authentication system, menu data, or order-management flow in the repository today. Docker Compose can start an empty local PostgreSQL service for development, but it has no schema or application integration.
+There is no configured database connection, authentication system, or order-management flow in the repository today. The core POS schema is maintained as Supabase migrations, and the backend has a lazy PostgreSQL client ready to use after `DATABASE_URL` is configured.
 
 ```mermaid
 flowchart LR
     Tablet[React Native / Expo client\nImplemented] --> UI[Starter App component\nImplemented]
     Tablet -. Planned POS API calls .-> API[Express API template\nHealth endpoint implemented]
-    API -. Planned data access .-> DB[PostgreSQL / Supabase\nLocal container template]
+    API -. Planned data access .-> DB[Supabase PostgreSQL\nSchema migrations implemented]
 ```
 
 ## Responsibilities
@@ -23,9 +23,9 @@ The tablet application owns the user interface, application interaction, and fut
 
 `backend/` contains a Node.js/Express service with a JSON parser and `GET /health`. POS routes, business rules, and data access are planned.
 
-### Database — template
+### Database — Supabase migrations
 
-`database/` provides a tracked migration location and an environment-file example for the empty local PostgreSQL container. Supabase/PostgreSQL is planned to persist menu, order, user, and transaction data; no schema or application database connection exists yet.
+`supabase/` contains the versioned PostgreSQL schema migrations, optional starter-menu seed data, and Supabase configuration. The core supports categories, products, price variants, shared modifiers, orders, order lines, and order-line modifiers. The backend creates a `postgres.js` client only when a database-backed route needs it, using the backend-only `DATABASE_URL` environment variable.
 
 ## Communication and data flows
 
