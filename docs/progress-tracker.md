@@ -12,8 +12,8 @@ Status reflects files currently present in the repository, not intended work.
 ## Database
 
 - [ ] **In Progress:** Maintain the migration location and local PostgreSQL development template.
-- [ ] **Planned:** Define the PostgreSQL/Supabase schema and migrations.
-- [ ] **Planned:** Configure safe local and deployed database access.
+- [x] **Planned:** Define the PostgreSQL/Supabase schema and migrations.
+- [x] **Planned:** Configure safe local and deployed database access.
 
 ## Menu Management
 
