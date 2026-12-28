@@ -1,53 +1,53 @@
-# Red Dragon
+# Food World POS (Red Dragon)
 
-Red Dragon is an early-stage restaurant point-of-sale (POS) project. Its goal is a fast, tablet-first experience for taking and managing complex restaurant orders, including combinations, customizations, and modifications.
+A touch-first point-of-sale system for Food World Chinese Restaurant: take orders at the counter, show them in the kitchen, take payment, and edit the menu. English and Chinese.
 
-## Goals
+One computer in the restaurant runs the server and database. Tablets and phones open it over the restaurant's Wi-Fi, so it keeps working when the internet is down.
 
-- Make restaurant order-taking clear and efficient.
-- Support a large, configurable menu and reliable order management.
-- Grow into a maintainable system with a mobile client, API, and cloud-hosted data store.
+## Start it
 
-## Current status
+Needs Node.js 22.13 or later.
 
-The repository contains a minimal Expo/React Native application, an Express health-check template, and Supabase-ready PostgreSQL schema migrations. Database-backed API routes, authentication, and payment features are planned.
-
-## Technology
-
-Current: Expo SDK 54, React Native, React, TypeScript, Express, `postgres.js`, and Supabase CLI migrations.
-
-Planned: Supabase/PostgreSQL for persistent data. Docker Compose runs the frontend and API only; Supabase manages the database.
-
-## Architecture
-
-Today, the Expo application renders a starter React Native screen locally. The intended client–API–database architecture is documented in [architecture.md](docs/architecture.md).
-
-## Repository layout
-
-```text
-Red_Dragon/
-├── frontend/     # Expo / React Native application and its npm package
-├── backend/      # Express API template (health endpoint only)
-├── supabase/     # Supabase schema migrations and optional seed data
-├── docs/         # Architecture, engineering, AI, and progress documentation
-├── compose.yaml  # Local development stack
-├── README.md     # Project entry point
-└── ...           # Repository configuration
+```bash
+npm run setup
 ```
 
-## Getting started
+```bash
+cp backend/.env.example backend/.env
+```
 
-See the [local development and startup guide](docs/local-development.md) for Docker, web preview, Expo Go phone testing through an Expo Tunnel, individual-service commands, verification URLs, and safe shutdown instructions.
+(If `backend/.env` already exists, skip the copy.) Set `POS_PIN` in it to a PIN of your choice, then:
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:3000. The terminal also prints the address for other devices. See [local development](docs/local-development.md) for tablets, WSL and Expo Go.
+
+## What works
+
+- **New order**: takeout or dine-in, dishes in six colour-coded groups, sizes, add-ons, kitchen notes, search.
+- **Rice/Noodles dishes**: choose rice or noodles, then any vegetables or none.
+- **Build a dish**: any ingredients. A new combination asks for its price once per size, then stays on the menu.
+- **Send & pay**: sends to the kitchen, then takes cash (with change) or card.
+- **Orders**: today's orders and takings; add or cancel items.
+- **Kitchen**: live tickets coloured by waiting time, per-dish ticks, cancelled food shown until dismissed.
+- **Menu**: names, prices, sold out, add and remove dishes.
+
+Card payments are only recorded; the card machine is separate. Printing is not built yet.
 
 ## Documentation
 
+- [Progress tracker](docs/progress-tracker.md): start here to continue development
 - [Architecture](docs/architecture.md)
+- [Database](docs/database.md)
+- [Testing](docs/testing.md)
+- [Local development](docs/local-development.md)
 - [Code standards](docs/code-standards.md)
 - [AI development guidelines](docs/ai-development-guidelines.md)
-- [Progress tracker](docs/progress-tracker.md)
-- [Local development and startup guide](docs/local-development.md)
-- [Supabase database guide](supabase/README.md)
-
-## License
 
 This is a private project and is not licensed for redistribution or commercial use.

@@ -44,3 +44,6 @@ yarn-error.*
 /android
 /frontend/ios
 /frontend/android
+
+# restaurant data (orders, menu, backups)
+/backend/data/

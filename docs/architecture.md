@@ -1,40 +1,86 @@
 # Architecture
 
-## Current implementation
-
-The repository contains an Expo SDK 54 / React Native application in `frontend/` and a minimal Express API template in `backend/`. `frontend/index.ts` registers `App.tsx`, which renders the default starter screen and Expo status bar. The API exposes only `GET /health`; it has no POS routes or database integration. Both packages use TypeScript in strict mode.
-
-There is no configured database connection, authentication system, or order-management flow in the repository today. The core POS schema is maintained as Supabase migrations, and the backend has a lazy PostgreSQL client ready to use after `DATABASE_URL` is configured.
-
 ```mermaid
 flowchart LR
-    Tablet[React Native / Expo client\nImplemented] --> UI[Starter App component\nImplemented]
-    Tablet -. Planned POS API calls .-> API[Express API template\nHealth endpoint implemented]
-    API -. Planned data access .-> DB[Supabase PostgreSQL\nSchema migrations implemented]
+    Counter[Counter tablet] -->|Wi-Fi| Server
+    Kitchen[Kitchen screen] -->|Wi-Fi| Server
+    Phone[Phone] -->|Wi-Fi| Server
+    subgraph PC[Computer in the restaurant]
+      Server[Express server<br/>API + web app] --> DB[(SQLite file)]
+      DB --> Backups[Daily backups]
+    end
 ```
 
-## Responsibilities
+One computer runs everything. Tablets need only a browser and the restaurant's Wi-Fi, not the internet.
 
-### Frontend — implemented foundation
+## Decisions
 
-The tablet application owns the user interface, application interaction, and future API consumption. Its Expo package, app configuration, entry point, assets, and React Native source live in `frontend/`.
+| Decision | Reason |
+| --- | --- |
+| Local server and SQLite instead of Supabase | Orders must survive an internet outage, there is no hosting bill, and the whole database is one file. |
+| Expo / React Native kept | One codebase for browsers now and installed apps later. |
+| Polling every 3–4 seconds, not push | Works the same in browsers and native, and recovers by itself after Wi-Fi drops. |
+| Payment separate from cooking | Takeout is paid before cooking, dine-in after. |
+| One "Send & pay" button | The owner's choice. The order goes to the kitchen first, then payment opens. Closing payment leaves the order unpaid in Orders. |
+| Shared staff PIN | Anyone on the Wi-Fi can reach the server. Traffic is plain HTTP, so keep customers on a separate guest network. |
 
-### Backend — implemented template
+## Backend (`backend/src`)
 
-`backend/` contains a Node.js/Express service with a JSON parser and `GET /health`. POS routes, business rules, and data access are planned.
+| File | Job |
+| --- | --- |
+| `server.ts` | Starts up, runs backups. Takes the port **before** opening the database, so a second copy cannot upgrade it underneath a running one. |
+| `app.ts` | Routes, PIN check, error responses, serves `frontend/dist` |
+| `menu.ts` | Reads and edits the menu |
+| `combos.ts`, `combo-key.ts` | Finds or creates mix-and-match dishes |
+| `base-choice.ts` | Rice/noodles names |
+| `orders.ts` | Orders, payment, kitchen, daily summary |
+| `validate.ts`, `errors.ts` | Input checks, and errors as codes |
+| `db/` | Schema, migrations, seed, backups. See [database.md](database.md). |
 
-### Database — Supabase migrations
+### API
 
-`supabase/` contains the versioned PostgreSQL schema migrations, optional starter-menu seed data, and Supabase configuration. The core supports categories, products, price variants, shared modifiers, orders, order lines, and order-line modifiers. The backend creates a `postgres.js` client only when a database-backed route needs it, using the backend-only `DATABASE_URL` environment variable.
+Everything under `/api` needs the header `x-pos-pin` (URI-encoded). Ten wrong PINs in a minute block that address for a minute. Errors are `{ "error": "code" }`. `GET /health` is open.
 
-## Communication and data flows
+| Route | Does |
+| --- | --- |
+| `GET /session` | Checks the PIN |
+| `GET /menu` | Whole menu: categories, dishes, components, modifiers |
+| `POST /products`, `PUT /products/:id`, `DELETE /products/:id` | Add, edit, hide a dish |
+| `PUT /products/:id/availability` | Sold out or available |
+| `POST /components`, `PUT /components/:id` | New ingredient; vegetable add-on price |
+| `PUT /modifiers/:id` | Add-on price |
+| `POST /combos` | Finds or creates a built dish |
+| `GET /orders`, `GET /orders/:id` | Today's, unpaid, and paid-today orders; one order |
+| `POST /orders`, `POST /orders/:id/items` | Send an order; add to one. Need `clientRef`. |
+| `POST /orders/:id/pay` | Needs `expectedTotalCents`, so a changed order is refused |
+| `POST /orders/:id/void`, `POST /orders/:id/items/:itemId/void` | Cancel an order or item |
+| `GET /kitchen`, `POST /orders/:id/done` | Waiting tickets; mark items done or not done |
+| `GET /summary` | Today's cash and card takings |
 
-Current flow: Expo starts the application, `index.ts` registers the root component, and `App.tsx` renders locally. The API responds to its health check. No application network request or persisted data flow exists.
+## App (`frontend`)
 
-Planned flow: the frontend will call a versioned HTTP API over HTTPS; the API will validate and apply POS business rules before reading or writing PostgreSQL through Supabase. API and database contracts must be documented before implementation.
+| File | Job |
+| --- | --- |
+| `App.tsx` | Sign-in, tabs, language, and unsent orders (saved on the device, so a reload keeps them) |
+| `src/screens/` | Order, Orders, Kitchen, Menu |
+| `src/components/ui.tsx` | Colours, group colours, buttons, dialogs. **Change the look here.** |
+| `src/components/ChoicePicker.tsx` | Rice/noodles and vegetables popup |
+| `src/components/DishBuilder.tsx` | Build a dish |
+| `src/components/DishEditor.tsx` | Add or edit a dish or add-on price |
+| `src/components/CategoryPicker.tsx` | Six groups, then categories |
+| `src/components/PaymentSheet.tsx` | Cash and card. Follows the live order, so it recovers after a lost reply. |
+| `src/draft.ts` | The order being entered |
+| `src/hooks.ts`, `src/api.ts` | Polling, one-at-a-time actions, requests |
+| `src/i18n.tsx` | All English and Chinese text |
 
-## Architectural decisions
+The app finds the server from the page address. In Expo it uses the Expo computer's address on port 3000, or `EXPO_PUBLIC_API_URL`.
 
-- The repository uses a simple, multi-application layout: the existing Expo application is isolated in `frontend/`; root documentation is shared.
-- The backend and database templates contain only the minimum runnable artifacts: a health check, a migration location, and local development configuration.
-- Expo configuration remains with the frontend package so asset paths and development commands resolve from the Expo project root.
+Design: restaurant red header, one colour per food group, black for "selected", green for "go", red for destructive. No picture symbols, at the owner's request. Destructive actions ask Yes/No in a dialog that waits.
+
+## Behaviour to preserve
+
+- A cancelled dish stays on the kitchen screen until a cook dismisses it.
+- Marking a ticket done names the items, so food added a moment ago stays waiting.
+- Paid orders are locked.
+- "Add items" sets a half-entered order aside and brings it back afterwards.
+- `supabase/` is the original cloud design and is not used.

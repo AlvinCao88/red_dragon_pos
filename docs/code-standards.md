@@ -1,6 +1,6 @@
 # Code Standards
 
-These standards apply to the current Expo application and guide future backend work. They are intentionally lightweight while the project is small.
+These standards apply to the Expo application and the Express API. They are intentionally lightweight while the project is small.
 
 ## General
 
@@ -24,15 +24,14 @@ These standards apply to the current Expo application and guide future backend w
 - Keep reusable presentation components separate from screen-level orchestration when that distinction becomes useful; do not add empty folders in advance.
 - Use `StyleSheet.create` for React Native styles unless a deliberate project-wide styling approach is adopted.
 
-## Node.js and Express — future work
+## Node.js and Express
 
-- Place future API code under `backend/` only when it is implemented.
 - Define routes around resources and actions, use plural nouns where appropriate, and version public APIs when they become externally consumed.
 - Keep route parsing, business rules, and persistence access in distinct modules as complexity warrants.
 - Validate request input at the API boundary. Return consistent JSON errors without exposing internal details.
 - Use explicit status codes and actionable error messages for expected client errors; log unexpected failures with enough context to diagnose them.
 
-## Data and API design — future work
+## Data and API design
 
 - Confirm database tables and relationships before writing code that depends on them.
 - Do not expose database-specific details directly as an API contract without a deliberate decision.
@@ -40,7 +39,7 @@ These standards apply to the current Expo application and guide future backend w
 
 ## Formatting, linting, and tests
 
-- The current package provides no formatter, linter, or test script. Do not claim these checks ran unless they are added.
-- Run `npx tsc --noEmit` from `frontend/` after TypeScript changes.
-- Add focused tests alongside new behavior when a test setup is introduced; prioritize order rules, API validation, and price calculations.
+- There is no formatter or linter. Do not claim these checks ran unless they are added.
+- Run `npm run typecheck` and `npm test` from the repository root after changes.
+- Write tests for new rules before the code; prioritize order rules, API validation, and price calculations.
 - Keep dependencies minimal and use the Expo-compatible installation path for Expo modules.

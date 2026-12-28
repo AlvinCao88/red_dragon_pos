@@ -1,100 +1,92 @@
-# Local Development and Startup Guide
+# Local development
 
-This guide starts the current development templates: the Expo frontend and Express API health endpoint. The frontend does not yet call the API or database, so each service is verified independently.
+Set up once as described in the [README](../README.md).
 
-## Prerequisites
+## While changing code
 
-- Docker Desktop, or Docker Engine with the Docker Compose plugin
-- For phone testing: Expo Go installed on the phone and an internet connection
-- For running services outside Docker: Node.js 20.19 or later and npm
-
-## First-time setup
-
-From the repository root, create the backend database configuration after the Supabase project has been created:
+Run each in its own terminal:
 
 ```bash
-cp backend/.env.example backend/.env
-```
-
-Open `backend/.env` and replace `DATABASE_URL` with the connection string from Supabase's **Connect** panel. Do not commit this file.
-
-## Start the complete Docker stack (web preview)
-
-```bash
-docker compose up --build
-```
-
-This starts:
-
-| Service | Purpose | Verify it at |
-| --- | --- | --- |
-| `frontend` | Expo web development server | http://localhost:8081 |
-| `api` | Express API template | http://localhost:3000/health |
-
-The API health endpoint should return:
-
-```json
-{"status":"ok"}
-```
-
-Follow logs with `docker compose logs -f`, or target a service with `docker compose logs -f api`.
-
-Stop the stack with `Ctrl+C`, then remove stopped containers with:
-
-```bash
-docker compose down
-```
-
-To remove the local dependency volumes as well, run:
-
-```bash
-docker compose down --volumes
-```
-
-## Test the Expo app on a phone through Docker
-
-The normal `frontend` Compose service runs Expo web. For Expo Go, start the API first, then run a separate Expo Tunnel container so its QR code is displayed in your terminal.
-
-In the first terminal:
-
-```bash
-docker compose up --build api
-```
-
-In a second terminal:
-
-```bash
-docker compose run --rm --service-ports frontend npm run start -- --tunnel
-```
-
-Scan the resulting QR code with Expo Go. Keep the second command running while testing. Do not also start the normal `frontend` Compose service, because it uses the same Expo development port.
-
-If Expo asks to install its tunnel helper, approve that prompt. The tunnel needs internet access from the Docker container and the phone.
-
-## Supabase database
-
-Follow [the Supabase database guide](../supabase/README.md) to link the hosted project and deploy the schema. Database access remains backend-only; do not put `DATABASE_URL` in the Expo application.
-
-## Run services without Docker
-
-Use separate terminals:
-
-```bash
-# Frontend: phone testing
-cd frontend
-npm install
-npm run start -- --tunnel
+npm run dev:api
 ```
 
 ```bash
-# Backend: API template
-cd backend
-npm install
-npm run dev
+npm run dev:app
 ```
 
-## Current limitations
+Press `w` for the web version (http://localhost:8081). It talks to the API on port 3000 of the same machine.
 
-- The API has only `GET /health` and does not connect to PostgreSQL.
-- The frontend currently renders a starter screen and does not request data from the API.
-- The Supabase project must be linked and migrations deployed before database-backed API routes can be added.
+## Checks
+
+```bash
+npm test
+```
+
+```bash
+npm run typecheck
+```
+
+See [testing](testing.md) for the browser tests.
+
+## Using a tablet or phone
+
+Put the device on the same Wi-Fi as the computer, run `npm run build` and `npm start`, and open the "On other devices" address in its browser. In the browser menu, "Add to Home screen" gives it an icon.
+
+To keep the kitchen tablet awake, raise its screen timeout in the device settings; browsers do not allow a page to do this over plain HTTP.
+
+### From WSL
+
+WSL 2 has its own private network, so the printed address does not work from other devices. Two ways to fix it:
+
+**Forward the ports** (no restart). First look up the two addresses, which can change after a restart or on another Wi-Fi:
+
+```bash
+hostname -I; ipconfig.exe | grep -A6 "adapter Wi-Fi" | grep IPv4
+```
+
+In PowerShell as administrator, replacing `WIFI_IP` and `WSL_IP`:
+
+```powershell
+3000,8081 | % { netsh interface portproxy add v4tov4 listenaddress=WIFI_IP listenport=$_ connectaddress=WSL_IP connectport=$_ }; New-NetFirewallRule -DisplayName "Food World POS test" -Direction Inbound -Protocol TCP -LocalPort 3000,8081 -RemoteAddress LocalSubnet -Action Allow
+```
+
+To undo it:
+
+```powershell
+3000,8081 | % { netsh interface portproxy delete v4tov4 listenaddress=WIFI_IP listenport=$_ }; Remove-NetFirewallRule -DisplayName "Food World POS test"
+```
+
+**Or share Windows' network** (Windows 11). Put this in `C:\Users\<you>\.wslconfig`, then run `wsl --shutdown`:
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
+### Expo Go
+
+Start the POS server, then the app, giving the address the tablet can reach:
+
+```bash
+cd frontend && REACT_NATIVE_PACKAGER_HOSTNAME=WIFI_IP npm run tablet
+```
+
+Scan the QR code, or type `exp://WIFI_IP:8081`. `npm run tablet` sends the smaller production version; `npm run dev:app` is slower but shows errors and reloads as you edit. The tablet needs ports 3000 and 8081, so an Expo tunnel alone is not enough.
+
+### When something goes wrong
+
+| Symptom | Cause |
+| --- | --- |
+| "Project is incompatible with this version of Expo Go" | The project uses SDK 54. Install [Expo Go 54](https://github.com/expo/expo-go-releases/releases/download/Expo-Go-54.0.8/Expo-Go-54.0.8.apk). |
+| Loads forever | Force stop Expo Go in Android settings; swiping it away is not enough. |
+| "Cannot read property ... of undefined" | The app and server are different versions. Restart the server. |
+| "The POS is already running on port 3000" | Another copy is running. Press Ctrl+C in its terminal. |
+| Cannot connect | Different Wi-Fi, a guest network that separates devices, NordVPN, or a changed address. |
+
+## Docker
+
+`docker compose up --build` should start the API on 3000 and the Expo web server on 8081. Not tested since the redesign.
+
+## Data
+
+`backend/data/` holds the database and backups and is not in git. See [database](database.md) for backups and restoring.

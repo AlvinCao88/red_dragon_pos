@@ -16,6 +16,7 @@ services:
       context: ./backend
     environment:
       PORT: 3000
+      POS_PIN: ${POS_PIN:-1234} # development only
     ports:
       - "3000:3000"
     volumes:

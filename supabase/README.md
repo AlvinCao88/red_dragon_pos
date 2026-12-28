@@ -1,3 +1,5 @@
+> **Not used by the app.** Orders and the menu now live in a local SQLite database; see [architecture](../docs/architecture.md). Kept for reference.
+
 # Supabase database
 
 The schema is managed through Supabase CLI migrations. Create a new migration for every schema change; never modify an already-applied migration or edit the hosted database directly.
